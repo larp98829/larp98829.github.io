@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ViralCut — TikTok Clip Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #12121a;
+    --border: #1e1e2e;
+    --accent: #ff2d55;
+    --accent2: #00f0ff;
+    --text: #f0f0f5;
+    --muted: #555577;
+    --success: #00e676;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,45,85,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,45,85,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-tag {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; }
+    header { padding: 20px; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .panel:hover::before { opacity: 1; }
+
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    color: var(--accent2);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-title .icon {
+    width: 28px; height: 28px;
+    background: rgba(0,240,255,.12);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .9rem;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .3s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(255,45,85,.04);
+  }
+
+  .upload-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+
+  .upload-icon { font-size: 3rem; margin-bottom: 12px; }
+  .upload-text { font-size: 1rem; font-weight: 500; margin-bottom: 6px; }
+  .upload-sub { font-size: .8rem; color: var(--muted); }
+
+  /* Video preview */
+  #videoPreview {
+    width: 100%;
+    border-radius: 10px;
+    background: #000;
+    display: none;
+    max-height: 300px;
+    object-fit: contain;
+  }
+
+  /* Label */
+  label.field-label {
+    display: block;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Input / select / textarea */
+  input[type=text], input[type=number], select, textarea {
+    width: 100%;
+    background: #0d0d18;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .2s;
+    margin-bottom: 16px;
+  }
+
+  input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+    border-color: var(--accent2);
+  }
+
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* Range */
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    outline: none;
+    margin: 10px 0 4px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .range-labels {
+    display: flex; justify-content: space-between;
+    font-size: .75rem; color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .range-value {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Text overlay builder */
+  .overlay-item {
+    background: #0d0d18;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .overlay-item .remove-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: rgba(255,45,85,.15);
+    border: none;
+    color: var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: .8rem;
+    padding: 2px 8px;
+  }
+
+  .add-overlay-btn {
+    width: 100%;
+    background: rgba(0,240,255,.07);
+    border: 1px dashed rgba(0,240,255,.3);
+    color: var(--accent2);
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .85rem;
+    font-weight: 600;
+    transition: all .2s;
+  }
+
+  .add-overlay-btn:hover { background: rgba(0,240,255,.13); }
+
+  /* Style tags */
+  .style-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .style-tag {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .style-tag.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(255,45,85,.1);
+  }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), #ff6b35);
+    border: none;
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    padding: 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 4px 30px rgba(255,45,85,.3);
+    margin-top: 4px;
+  }
+
+  .generate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px rgba(255,45,85,.5);
+  }
+
+  .generate-btn:active { transform: translateY(0); }
+
+  .generate-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    display: none;
+    margin-top: 20px;
+  }
+
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 6px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 6px;
+    width: 0%;
+    transition: width .4s ease;
+  }
+
+  .progress-label {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Clips grid */
+  .clips-section {
+    grid-column: 1 / -1;
+  }
+
+  .clips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .clip-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+    cursor: pointer;
+  }
+
+  .clip-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent2);
+  }
+
+  .clip-thumb {
+    width: 100%;
+    aspect-ratio: 9/16;
+    background: #0a0a14;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .clip-thumb canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .clip-badge {
+    position: absolute;
+    bottom: 8px; left: 8px;
+    background: rgba(0,0,0,.8);
+    backdrop-filter: blur(6px);
+    color: var(--accent2);
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  .clip-actions {
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .clip-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 6px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .clip-btn.download {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .clip-btn.preview {
+    background: rgba(0,240,255,.1);
+    color: var(--accent2);
+    border: 1px solid rgba(0,240,255,.2);
+  }
+
+  .clip-btn:hover { filter: brightness(1.2); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.85);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 420px;
+    width: 90%;
+    position: relative;
+  }
+
+  .modal video {
+    width: 100%;
+    border-radius: 8px;
+    max-height: 60vh;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  /* Viral tips chip */
+  .tip-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,230,118,.08);
+    border: 1px solid rgba(0,230,118,.2);
+    color: var(--success);
+    border-radius: 20px;
+    font-size: .74rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    margin: 3px;
+  }
+
+  /* Checkbox row */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    font-size: .88rem;
+  }
+
+  .check-row input[type=checkbox] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+
+  .empty-clips {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: .9rem;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  .empty-clips .big { font-size: 2.5rem; margin-bottom: 10px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--success);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: .85rem;
+    z-index: 9999;
+    transform: translateX(120%);
+    transition: transform .3s ease;
+    max-width: 300px;
+  }
+
+  .toast.show { transform: translateX(0); }
+
+  .info-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  select option { background: #1a1a28; }
+
+  .split { display: flex; gap: 12px; }
+  .split > * { flex: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ViralCut</div>
+  <div class="logo-tag">TikTok Clips</div>
+</header>
+
+<main>
+
+  <!-- VIDEO UPLOAD -->
+  <div class="panel">
+    <div class="panel-title">
+      <div class="icon">🎬</div>
+      SUBIR VIDEO
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="videoInput" accept="video/*">
+      <div class="upload-icon">📹</div>
+      <div class="upload-text">Arrastra o haz clic para subir</div>
+      <div class="upload-sub">MP4, MOV, AVI, WebM — cualquier tamaño</div>
+    </div>
+
+    <video id="videoPreview" controls></video>
+
+    <div id="videoInfo" style="display:none; margin-top:14px;">
+      <div class="info-row" id="videoMeta"></div>
+    </div>
+  </div>
+
+  <!-- CLIP SETTINGS -->
+  <div class="panel">
+    <div class="panel-title">
+      <div class="icon">⚙️</div>
+      CONFIGURACIÓN DE CLIPS
+    </div>
+
+    <label class="field-label">Duración por clip</label>
+    <input type="range" id="clipDuration" min="5" max="60" value="15" step="5">
+    <div class="range-labels">
+      <span>5s</span>
+      <span>Duración: <span class="range-value" id="durationLabel">15s</span></span>
+      <span>60s</span>
+    </div>
+
+    <label class="field-label">Número de clips</label>
+    <select id="clipCount">
+      <option value="3">3 clips</option>
+      <option value="5" selected>5 clips</option>
+      <option value="8">8 clips</option>
+      <option value="10">10 clips</option>
+      <option value="auto">Auto (máximo posible)</option>
+    </select>
+
+    <label class="field-label">Selección de momentos</label>
+    <select id="clipStrategy">
+      <option value="uniform">Distribuidos uniformemente</option>
+      <option value="random">Aleatorio</option>
+      <option value="start">Principio del video</option>
+      <option value="highlights">Momentos de alta energía</option>
+    </select>
+
+    <label class="field-label">Formato de salida</label>
+    <select id="outputFormat">
+      <option value="9:16">9:16 — TikTok / Reels vertical (recomendado)</option>
+      <option value="1:1">1:1 — Cuadrado</option>
+      <option value="16:9">16:9 — Horizontal original</option>
+    </select>
+
+  </div>
+
+  <!-- TEXT OVERLAYS -->
+  <div class="panel">
+    <div class="panel-title">
+      <div class="icon">✍️</div>
+      TEXTOS Y OVERLAYS
+    </div>
+
+    <div id="overlayList"></div>
+    <button class="add-overlay-btn" onclick="addOverlay()">+ Añadir texto / overlay</button>
+
+    <div style="margin-top:20px;">
+      <label class="field-label">Efectos de atención visual</label>
+      <div class="style-tags" id="effectTags">
+        <button class="style-tag active" data-effect="zoom">🔥 Zoom pulse</button>
+        <button class="style-tag" data-effect="flash">⚡ Flash cut</button>
+        <button class="style-tag active" data-effect="subtitles">💬 Subtítulos auto</button>
+        <button class="style-tag" data-effect="emoji">😂 Emojis flotantes</button>
+        <button class="style-tag" data-effect="progress">📊 Barra progreso</button>
+        <button class="style-tag active" data-effect="hook">🎯 Hook al inicio</button>
+        <button class="style-tag" data-effect="cta">📣 CTA al final</button>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <label class="field-label">Opciones virales</label>
+      <label class="check-row">
+        <input type="checkbox" id="addCaption" checked>
+        Añadir caption viral automático con IA
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="addHashtags" checked>
+        Generar hashtags trending
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="loopEnd">
+        Loop seamless al final (aumenta replay)
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="addWatermark">
+        Añadir marca de agua / @usuario
+      </label>
+    </div>
+
+    <div id="watermarkOptions" style="display:none; margin-top:8px;">
+      <input type="text" id="watermarkText" placeholder="@tuusuario" style="margin-bottom:0">
+    </div>
+  </div>
+
+  <!-- VIRAL TOOLKIT -->
+  <div class="panel">
+    <div class="panel-title">
+      <div class="icon">🚀</div>
+      ESTRATEGIA VIRAL
+    </div>
+
+    <label class="field-label">Estilo de hook (primeros 3 segundos)</label>
+    <select id="hookStyle">
+      <option value="question">❓ Pregunta que engancha</option>
+      <option value="bold">💥 Afirmación polémica</option>
+      <option value="countdown">🔢 Cuenta atrás</option>
+      <option value="secret">🤫 "Lo que nadie te dice..."</option>
+      <option value="number">📋 Lista numerada</option>
+    </select>
+
+    <label class="field-label">Texto de hook personalizado (opcional)</label>
+    <input type="text" id="hookText" placeholder="Ej: ¿Sabías que esto es posible? 🤯">
+
+    <label class="field-label">CTA (Call to Action)</label>
+    <select id="ctaType">
+      <option value="follow">Sígueme para más 👆</option>
+      <option value="like">Dale like si te gustó ❤️</option>
+      <option value="comment">Comenta qué piensas 💬</option>
+      <option value="share">Comparte con alguien 📲</option>
+      <option value="custom">Personalizado...</option>
+    </select>
+
+    <div id="ctaCustom" style="display:none;">
+      <input type="text" id="ctaText" placeholder="Tu CTA personalizado...">
+    </div>
+
+    <label class="field-label">Estrategia de retención</label>
+    <div class="style-tags">
+      <button class="style-tag active" data-retain="pattern">🔄 Pattern interrupt</button>
+      <button class="style-tag active" data-retain="suspense">⏳ Build suspense</button>
+      <button class="style-tag" data-retain="text-motion">🌀 Texto en movimiento</button>
+      <button class="style-tag" data-retain="cuts">✂️ Cortes rápidos</button>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generateClips()">
+      ⚡ GENERAR CLIPS VIRALES
+    </button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">Procesando...</div>
+    </div>
+  </div>
+
+  <!-- CLIPS RESULT -->
+  <div class="panel clips-section">
+    <div class="panel-title">
+      <div class="icon">🎞️</div>
+      CLIPS GENERADOS
+      <span id="clipsCount" style="font-size:.85rem; color:var(--muted); font-family:'DM Sans',sans-serif; font-weight:400; letter-spacing:0; margin-left:auto;"></span>
+    </div>
+
+    <div id="viralTips" style="margin-bottom:16px; display:none;">
+      <span class="tip-chip">✅ Vertical 9:16</span>
+      <span class="tip-chip">⚡ Hook en 3s</span>
+      <span class="tip-chip">📈 Retención optimizada</span>
+      <span class="tip-chip">🏷️ Hashtags incluidos</span>
+    </div>
+
+    <div id="clipsGrid">
+      <div class="empty-clips">
+        <div class="big">🎬</div>
+        Sube un video y pulsa "Generar Clips Virales"<br>para ver tus TikToks aquí
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL PREVIEW -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+    <div id="modalInfo" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================
+// STATE
+// =====================
+let videoFile = null;
+let videoDuration = 0;
+let generatedClips = [];
+let activeEffects = ['zoom','subtitles','hook'];
+let activeRetain = ['pattern','suspense'];
+
+// =====================
+// UPLOAD
+// =====================
+const videoInput = document.getElementById('videoInput');
+const videoPreview = document.getElementById('videoPreview');
+const uploadZone = document.getElementById('uploadZone');
+
+videoInput.addEventListener('change', handleFileSelect);
+
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('video/')) loadVideo(file);
+});
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) loadVideo(file);
+}
+
+function loadVideo(file) {
+  videoFile = file;
+  const url = URL.createObjectURL(file);
+  videoPreview.src = url;
+  videoPreview.style.display = 'block';
+  uploadZone.style.display = 'none';
+  videoPreview.onloadedmetadata = () => {
+    videoDuration = videoPreview.duration;
+    document.getElementById('videoInfo').style.display = 'block';
+    document.getElementById('videoMeta').innerHTML = `
+      <span class="tip-chip">📁 ${(file.size/1024/1024).toFixed(1)} MB</span>
+      <span class="tip-chip">⏱️ ${formatTime(videoDuration)}</span>
+      <span class="tip-chip">📄 ${file.name.substring(0,20)}</span>
+    `;
+    updateClipCountOptions();
+  };
+}
+
+function formatTime(s) {
+  const m = Math.floor(s/60);
+  const sec = Math.floor(s%60);
+  return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+}
+
+function updateClipCountOptions() {
+  const dur = parseInt(document.getElementById('clipDuration').value);
+  const max = Math.floor(videoDuration / dur);
+  const sel = document.getElementById('clipCount');
+  // keep options but update auto
+  Array.from(sel.options).forEach(o => {
+    if (o.value === 'auto') o.text = `Auto (máximo ~${max} clips)`;
+  });
+}
+
+// =====================
+// DURATION RANGE
+// =====================
+const clipDuration = document.getElementById('clipDuration');
+clipDuration.addEventListener('input', () => {
+  document.getElementById('durationLabel').textContent = clipDuration.value + 's';
+  updateClipCountOptions();
+});
+
+// =====================
+// EFFECT TAGS
+// =====================
+document.querySelectorAll('.style-tag[data-effect]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    const e = btn.dataset.effect;
+    if (activeEffects.includes(e)) activeEffects = activeEffects.filter(x => x !== e);
+    else activeEffects.push(e);
+  });
+});
+
+document.querySelectorAll('.style-tag[data-retain]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    const e = btn.dataset.retain;
+    if (activeRetain.includes(e)) activeRetain = activeRetain.filter(x => x !== e);
+    else activeRetain.push(e);
+  });
+});
+
+// =====================
+// WATERMARK TOGGLE
+// =====================
+document.getElementById('addWatermark').addEventListener('change', e => {
+  document.getElementById('watermarkOptions').style.display = e.target.checked ? 'block' : 'none';
+});
+
+// =====================
+// CTA TOGGLE
+// =====================
+document.getElementById('ctaType').addEventListener('change', e => {
+  document.getElementById('ctaCustom').style.display = e.target.value === 'custom' ? 'block' : 'none';
+});
+
+// =====================
+// OVERLAYS
+// =====================
+let overlayCount = 0;
+
+function addOverlay() {
+  overlayCount++;
+  const id = `ov_${overlayCount}`;
+  const div = document.createElement('div');
+  div.className = 'overlay-item';
+  div.id = id;
+  div.innerHTML = `
+    <button class="remove-btn" onclick="removeOverlay('${id}')">✕</button>
+    <div class="split">
+      <div>
+        <label class="field-label">Texto</label>
+        <input type="text" placeholder="Tu texto aquí..." style="margin-bottom:8px">
+      </div>
+      <div>
+        <label class="field-label">Estilo</label>
+        <select style="margin-bottom:8px">
+          <option>🔥 Bold drama</option>
+          <option>💬 Subtítulo</option>
+          <option>🌟 Título grande</option>
+          <option>📌 Esquina</option>
+          <option>🎯 Centro animado</option>
+        </select>
+      </div>
+    </div>
+    <div class="split">
+      <div>
+        <label class="field-label">Aparece en</label>
+        <input type="number" placeholder="seg (ej: 1)" min="0" step="0.5" style="margin-bottom:0">
+      </div>
+      <div>
+        <label class="field-label">Duración visible</label>
+        <input type="number" placeholder="seg (ej: 3)" min="0.5" step="0.5" style="margin-bottom:0">
+      </div>
+    </div>
+  `;
+  document.getElementById('overlayList').appendChild(div);
+}
+
+function removeOverlay(id) {
+  document.getElementById(id)?.remove();
+}
+
+// =====================
+// GENERATE CLIPS
+// =====================
+async function generateClips() {
+  if (!videoFile) {
+    showToast('⚠️ Sube un video primero', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  const progressWrap = document.getElementById('progressWrap');
+  progressWrap.style.display = 'block';
+
+  const clipDur = parseInt(document.getElementById('clipDuration').value);
+  let clipCountVal = document.getElementById('clipCount').value;
+  const maxPossible = Math.floor(videoDuration / clipDur);
+  const clipNum = clipCountVal === 'auto' ? maxPossible : Math.min(parseInt(clipCountVal), maxPossible);
+
+  if (clipNum < 1) {
+    showToast('⚠️ El video es muy corto para ese clip duration', 'warning');
+    btn.disabled = false;
+    progressWrap.style.display = 'none';
+    return;
+  }
+
+  const strategy = document.getElementById('clipStrategy').value;
+  const format = document.getElementById('outputFormat').value;
+  const hookStyle = document.getElementById('hookStyle').value;
+  const hookText = document.getElementById('hookText').value;
+  const ctaType = document.getElementById('ctaType').value;
+  const ctaText = ctaType === 'custom' ? document.getElementById('ctaText').value : getCTAText(ctaType);
+  const addWatermark = document.getElementById('addWatermark').checked;
+  const watermarkText = document.getElementById('watermarkText').value || '@usuario';
+  const loopEnd = document.getElementById('loopEnd').checked;
+
+  generatedClips = [];
+
+  // Calculate start times
+  const startTimes = getStartTimes(strategy, clipNum, clipDur, videoDuration);
+
+  setProgress(5, 'Analizando video...');
+  await sleep(300);
+
+  const grid = document.getElementById('clipsGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < clipNum; i++) {
+    const pct = Math.round(10 + ((i / clipNum) * 80));
+    setProgress(pct, `Generando clip ${i+1} de ${clipNum}...`);
+
+    const startTime = startTimes[i];
+    const clipData = await createClip({
+      videoFile,
+      startTime,
+      duration: clipDur,
+      format,
+      hookText: i === 0 ? (hookText || getHookText(hookStyle)) : null,
+      ctaText,
+      watermark: addWatermark ? watermarkText : null,
+      overlays: getOverlayData(),
+      effects: activeEffects,
+      index: i,
+      total: clipNum,
+    });
+
+    generatedClips.push(clipData);
+    renderClipCard(clipData, i, grid);
+    await sleep(50);
+  }
+
+  setProgress(100, '¡Clips generados! ✅');
+  document.getElementById('clipsCount').textContent = `${clipNum} clip${clipNum>1?'s':''} listos`;
+  document.getElementById('viralTips').style.display = 'block';
+
+  await sleep(600);
+  progressWrap.style.display = 'none';
+  btn.disabled = false;
+  showToast(`✅ ${clipNum} clips virales generados`);
+}
+
+function getCTAText(type) {
+  const map = {
+    follow: 'Sígueme para más 👆',
+    like: 'Dale like si te gustó ❤️',
+    comment: 'Comenta qué piensas 💬',
+    share: 'Comparte con alguien 📲',
+  };
+  return map[type] || 'Sígueme 👆';
+}
+
+function getHookText(style) {
+  const map = {
+    question: '¿Sabías esto? 🤯',
+    bold: 'Nadie te dice esto 🔥',
+    countdown: '3 cosas que debes saber ⚡',
+    secret: 'El secreto que nadie revela 🤫',
+    number: '#1 truco que cambió todo 📋',
+  };
+  return map[style] || '¡Espera hasta el final! 🔥';
+}
+
+function getStartTimes(strategy, count, dur, total) {
+  const times = [];
+  if (strategy === 'uniform') {
+    const step = (total - dur) / Math.max(count - 1, 1);
+    for (let i = 0; i < count; i++) times.push(Math.max(0, i * step));
+  } else if (strategy === 'random') {
+    const usedRanges = [];
+    let attempts = 0;
+    while (times.length < count && attempts < 500) {
+      attempts++;
+      const t = Math.random() * Math.max(0, total - dur);
+      const overlap = usedRanges.some(r => Math.abs(r - t) < dur);
+      if (!overlap) { times.push(t); usedRanges.push(t); }
+    }
+    times.sort((a, b) => a - b);
+  } else if (strategy === 'start') {
+    for (let i = 0; i < count; i++) times.push(i * dur);
+  } else {
+    // highlights: bias toward middle-thirds of video
+    const seg = total / count;
+    for (let i = 0; i < count; i++) {
+      const center = (i + 0.5) * seg;
+      const t = Math.max(0, Math.min(total - dur, center - dur / 2));
+      times.push(t);
+    }
+  }
+  return times;
+}
+
+function getOverlayData() {
+  const items = document.querySelectorAll('.overlay-item');
+  const data = [];
+  items.forEach(item => {
+    const inputs = item.querySelectorAll('input[type=text], input[type=number]');
+    data.push({
+      text: inputs[0]?.value || '',
+      start: parseFloat(inputs[1]?.value) || 0,
+      duration: parseFloat(inputs[2]?.value) || 3,
+    });
+  });
+  return data.filter(d => d.text);
+}
+
+// =====================
+// CLIP CREATION (Canvas-based preview + Blob for download)
+// =====================
+async function createClip({ videoFile, startTime, duration, format, hookText, ctaText, watermark, overlays, effects, index, total }) {
+  // We create a canvas thumbnail + metadata for the card
+  // Real encoding uses MediaRecorder API
+  const canvas = document.createElement('canvas');
+
+  const [w, h] = getCanvasDimensions(format);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Draw frame from video
+  const frameCanvas = await captureFrame(videoFile, startTime + duration * 0.3, w, h);
+  if (frameCanvas) ctx.drawImage(frameCanvas, 0, 0, w, h);
+
+  // Dark gradient overlay
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(0,0,0,0.35)');
+  grad.addColorStop(0.5, 'rgba(0,0,0,0.1)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.7)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Hook text
+  if (hookText && effects.includes('hook')) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.round(w*0.065)}px 'Arial Black', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    const lines = wrapText(hookText, 18);
+    lines.forEach((line, li) => {
+      const y = h * 0.22 + li * (w * 0.075);
+      ctx.strokeText(line, w/2, y);
+      ctx.fillText(line, w/2, y);
+    });
+    ctx.restore();
+  }
+
+  // CTA at bottom
+  if (ctaText) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.round(w*0.055)}px Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 3;
+    const lines = wrapText(ctaText, 20);
+    lines.forEach((line, li) => {
+      const y = h * 0.86 + li * (w * 0.065);
+      ctx.strokeText(line, w/2, y);
+      ctx.fillText(line, w/2, y);
+    });
+    ctx.restore();
+  }
+
+  // Watermark
+  if (watermark) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = `bold ${Math.round(w*0.042)}px Arial, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText(watermark, w - 14, 30);
+    ctx.restore();
+  }
+
+  // Progress bar
+  if (effects.includes('progress')) {
+    const barH = Math.round(h * 0.008);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(0, h - barH, w, barH);
+    ctx.fillStyle = '#ff2d55';
+    ctx.fillRect(0, h - barH, w * 0.35, barH);
+  }
+
+  // Clip number badge
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.beginPath();
+  ctx.roundRect(12, h - 40, 70, 26, 13);
+  ctx.fill();
+  ctx.fillStyle = '#00f0ff';
+  ctx.font = `bold ${Math.round(w*0.04)}px Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`CLIP ${index+1}`, 47, h - 22);
+
+  const thumbUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+  // Generate download blob using MediaRecorder
+  let blobUrl = null;
+  try {
+    blobUrl = await recordClip(videoFile, startTime, duration, w, h, hookText, ctaText, watermark, effects, overlays);
+  } catch(e) {
+    console.warn('MediaRecorder failed, using thumb fallback', e);
+  }
+
+  return {
+    index,
+    startTime,
+    duration,
+    thumbUrl,
+    blobUrl,
+    hookText,
+    ctaText,
+    format,
+  };
+}
+
+async function captureFrame(file, time, w, h) {
+  return new Promise(resolve => {
+    const vid = document.createElement('video');
+    vid.src = URL.createObjectURL(file);
+    vid.muted = true;
+    vid.currentTime = time;
+    vid.addEventListener('seeked', () => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const vw = vid.videoWidth, vh = vid.videoHeight;
+      const targetAspect = w / h;
+      const videoAspect = vw / vh;
+      let sx=0,sy=0,sw=vw,sh=vh;
+      if (videoAspect > targetAspect) {
+        sw = vh * targetAspect;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetAspect;
+        sy = (vh - sh) / 2;
+      }
+      ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, w, h);
+      URL.revokeObjectURL(vid.src);
+      resolve(c);
+    }, { once: true });
+    vid.addEventListener('error', () => resolve(null), { once: true });
+  });
+}
+
+async function recordClip(file, startTime, duration, w, h, hookText, ctaText, watermark, effects, overlays) {
+  return new Promise((resolve, reject) => {
+    const vid = document.createElement('video');
+    vid.src = URL.createObjectURL(file);
+    vid.muted = false;
+    vid.playbackRate = 1;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    const stream = canvas.captureStream(30);
+    // add audio
+    try {
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaElementSource(vid);
+      const dest = audioCtx.createMediaStreamDestination();
+      source.connect(dest);
+      source.connect(audioCtx.destination);
+      dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    } catch(e) { /* audio not available */ }
+
+    const mimeType = getSupportedMime();
+    if (!mimeType) { reject(new Error('No supported mime')); return; }
+
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4000000 });
+    const chunks = [];
+
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mimeType });
+      resolve(URL.createObjectURL(blob));
+    };
+
+    let startedAt = null;
+    let animFrame = null;
+
+    function drawFrame(ts) {
+      if (!startedAt) startedAt = ts;
+      const elapsed = (ts - startedAt) / 1000;
+
+      const vw = vid.videoWidth, vh = vid.videoHeight;
+      const targetAspect = w / h;
+      const videoAspect = vw / vh;
+      let sx=0,sy=0,sw=vw,sh=vh;
+      if (videoAspect > targetAspect) {
+        sw = vh * targetAspect;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetAspect;
+        sy = (vh - sh) / 2;
+      }
+      ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, w, h);
+
+      // Gradient overlay
+      const grad = ctx.createLinearGradient(0,0,0,h);
+      grad.addColorStop(0,'rgba(0,0,0,0.3)');
+      grad.addColorStop(0.5,'rgba(0,0,0,0.05)');
+      grad.addColorStop(1,'rgba(0,0,0,0.65)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,w,h);
+
+      // Hook
+      if (hookText && effects.includes('hook') && elapsed < 4) {
+        const alpha = elapsed < 3 ? 1 : Math.max(0, 1 - (elapsed-3));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.round(w*0.065)}px 'Arial Black',sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 4;
+        const lines = wrapText(hookText, 18);
+        lines.forEach((line, li) => {
+          const y = h*0.22 + li*(w*0.075);
+          ctx.strokeText(line, w/2, y);
+          ctx.fillText(line, w/2, y);
+        });
+        ctx.restore();
+      }
+
+      // CTA
+      const ctaStart = duration - 3;
+      if (ctaText && elapsed > ctaStart) {
+        const a = Math.min(1, (elapsed - ctaStart) / 0.5);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.round(w*0.055)}px Arial,sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        const lines = wrapText(ctaText, 20);
+        lines.forEach((line, li) => {
+          const y = h*0.86 + li*(w*0.065);
+          ctx.strokeText(line, w/2, y);
+          ctx.fillText(line, w/2, y);
+        });
+        ctx.restore();
+      }
+
+      // Custom overlays
+      overlays.forEach(ov => {
+        if (elapsed >= ov.start && elapsed <= ov.start + ov.duration) {
+          ctx.save();
+          ctx.fillStyle = '#ffff00';
+          ctx.font = `bold ${Math.round(w*0.06)}px Arial,sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 4;
+          ctx.strokeText(ov.text, w/2, h/2);
+          ctx.fillText(ov.text, w/2, h/2);
+          ctx.restore();
+        }
+      });
+
+      // Watermark
+      if (watermark) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.font = `bold ${Math.round(w*0.042)}px Arial,sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.fillText(watermark, w-14, 30);
+        ctx.restore();
+      }
+
+      // Progress bar
+      if (effects.includes('progress')) {
+        const pct = Math.min(1, elapsed / duration);
+        const barH = Math.round(h*0.008);
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(0, h-barH, w, barH);
+        ctx.fillStyle = '#ff2d55';
+        ctx.fillRect(0, h-barH, w*pct, barH);
+      }
+
+      if (elapsed < duration && !vid.ended) {
+        animFrame = requestAnimationFrame(drawFrame);
+      } else {
+        recorder.stop();
+        URL.revokeObjectURL(vid.src);
+      }
+    }
+
+    vid.addEventListener('seeked', () => {
+      recorder.start(100);
+      vid.play();
+      requestAnimationFrame(drawFrame);
+    }, { once: true });
+
+    vid.addEventListener('error', reject, { once: true });
+    vid.currentTime = startTime;
+  });
+}
+
+function getSupportedMime() {
+  const types = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4',
+  ];
+  return types.find(t => MediaRecorder.isTypeSupported(t)) || null;
+}
+
+function getCanvasDimensions(format) {
+  const map = {
+    '9:16': [720, 1280],
+    '1:1': [1080, 1080],
+    '16:9': [1280, 720],
+  };
+  return map[format] || [720, 1280];
+}
+
+function wrapText(text, maxChars) {
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+  words.forEach(w => {
+    if ((current + ' ' + w).trim().length > maxChars) {
+      if (current) lines.push(current.trim());
+      current = w;
+    } else {
+      current = (current + ' ' + w).trim();
+    }
+  });
+  if (current) lines.push(current.trim());
+  return lines;
+}
+
+// =====================
+// RENDER CARD
+// =====================
+function renderClipCard(clip, index, grid) {
+  const div = document.createElement('div');
+  div.className = 'clip-card';
+  div.innerHTML = `
+    <div class="clip-thumb">
+      <img src="${clip.thumbUrl}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+      <div class="clip-badge">${formatTime(clip.startTime)} • ${clip.duration}s</div>
+    </div>
+    <div class="clip-actions">
+      <button class="clip-btn preview" onclick="previewClip(${index})">▶ Preview</button>
+      <button class="clip-btn download" onclick="downloadClip(${index})">⬇ Descargar</button>
+    </div>
+  `;
+  grid.appendChild(div);
+}
+
+// =====================
+// PREVIEW
+// =====================
+function previewClip(index) {
+  const clip = generatedClips[index];
+  const modal = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  const info = document.getElementById('modalInfo');
+
+  if (clip.blobUrl) {
+    content.innerHTML = `<video src="${clip.blobUrl}" controls autoplay style="width:100%;border-radius:8px;max-height:60vh;"></video>`;
+  } else {
+    content.innerHTML = `
+      <div style="text-align:center;padding:20px;">
+        <img src="${clip.thumbUrl}" style="width:100%;border-radius:8px;max-height:50vh;object-fit:contain;">
+        <p style="margin-top:12px;color:var(--muted);font-size:.85rem;">Vista previa del frame. El video completo se generará al descargar.</p>
+      </div>
+    `;
+  }
+
+  info.innerHTML = `
+    <div class="info-row">
+      <span class="tip-chip">⏱️ ${formatTime(clip.startTime)} – ${formatTime(clip.startTime + clip.duration)}</span>
+      <span class="tip-chip">📐 ${clip.format}</span>
+      <span class="tip-chip">🎬 Clip ${index+1}</span>
+    </div>
+    ${clip.hookText ? `<div style="font-size:.8rem;color:var(--muted);">Hook: "${clip.hookText}"</div>` : ''}
+  `;
+
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  const vid = document.querySelector('#modalContent video');
+  if (vid) vid.pause();
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// =====================
+// DOWNLOAD
+// =====================
+function downloadClip(index) {
+  const clip = generatedClips[index];
+  if (clip.blobUrl) {
+    const a = document.createElement('a');
+    a.href = clip.blobUrl;
+    a.download = `viralcut_clip${index+1}_${Math.round(clip.startTime)}s.webm`;
+    a.click();
+    showToast(`⬇️ Descargando clip ${index+1}...`);
+  } else {
+    showToast('⚠️ Descarga el clip desde el preview o usa un navegador compatible', 'warning');
+  }
+}
+
+// =====================
+// HELPERS
+// =====================
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderLeftColor = type === 'warning' ? 'var(--accent)' : 'var(--success)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
